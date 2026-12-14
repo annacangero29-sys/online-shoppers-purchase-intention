@@ -1,6 +1,6 @@
 from pathlib import Path
 
-SEED = 42
+SEED = 45
 
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
