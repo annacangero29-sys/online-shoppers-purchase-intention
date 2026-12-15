@@ -64,3 +64,23 @@ rule selects C = 0.01, l1_ratio = 1 (L1).
 **Chosen model, 5-fold validation (mean +/- sample std).** F1 at 0.5: 0.668 +/- 0.010;
 F1 at the tuned threshold (0.552): 0.670 +/- 0.012; ROC-AUC: 0.912 +/- 0.002;
 PR-AUC: 0.665 +/- 0.011. 9 of the 74 coefficients are non-zero.
+## Variant without PageValues (decision D1), 2026-12-15
+
+Same pipeline, same 5 folds and same selection rule as the model with PageValues
+(best mean PR-AUC, ties within one fold standard deviation, simplest model wins).
+73 features instead of 74. The test set was not used.
+
+Selected: C = 0.01, l1_ratio = 1 (L1); 30 of the 40 configurations are within one
+standard deviation of the best (PR-AUC 0.333). 10 of 73 coefficients are non-zero.
+Tuned threshold: 0.557.
+
+5-fold validation (mean +/- sample std): F1 at 0.5: 0.376 +/- 0.007; F1 at the tuned
+threshold: 0.387 +/- 0.007; ROC-AUC: 0.735 +/- 0.012; PR-AUC: 0.332 +/- 0.017.
+With PageValues: F1 at 0.5: 0.668; F1 tuned: 0.670; ROC-AUC: 0.912; PR-AUC: 0.665.
+
+Reading: without PageValues PR-AUC and ROC-AUC fall by 0.33 and 0.18. The random
+baseline has PR-AUC 0.156, so the model without PageValues is about 2 times better than
+chance, the model with PageValues about 4 times. As decided in D1, the main result is
+the one without PageValues and the one with PageValues is an upper bound. The size of the
+drop shows why the decision matters, but it is not evidence of leakage: the reason for
+D1 is that PageValues is probably not known while the shop still has to react.
