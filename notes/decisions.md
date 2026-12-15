@@ -40,3 +40,27 @@ Tuning improves F1 at 0.5 by about 0.02, but ROC-AUC and PR-AUC stay the same.
 (divides by 4). The values for the tuned model (0.013 for F1 at 0.5) use the sample
 standard deviation; in the report we will always use the sample standard deviation.
 **Threshold.**
+The classification threshold is chosen on the out-of-fold predictions of the validation
+folds only (maximising F1 along the precision-recall curve), never on the test set. For
+the tuned logistic regression it is 0.552, close to 0.5. The F1 reported at the tuned
+threshold is slightly optimistic, because the threshold is chosen and evaluated on the
+same out-of-fold scores. The test set is evaluated once, with this fixed threshold.
+
+## Tuning of Model A: update of 2026-12-15 (supersedes the numbers of 2026-12-14)
+
+**Shared selection rule (agreed with Elif and Berrin).** The same rule for all three
+models: choose the hyperparameters with the best mean PR-AUC over the 5 folds
+(threshold-free). Configurations within one fold standard deviation of the best are ties;
+among ties the simplest wins (smallest C; for the logistic regression, then the highest
+l1_ratio, i.e. the sparsest model; this second tie-break is my proposal and still to be
+confirmed). The threshold is chosen afterwards on the out-of-fold predictions, and F1 at
+that threshold is the main metric between models. The earlier rule (best mean F1 at
+threshold 0.5) was dropped because the best threshold differs between models.
+
+**Result.** Best mean PR-AUC 0.670 +/- 0.007 (C = 0.01, l1_ratio = 0). 30 of the 40
+configurations are within one standard deviation, so the grid barely separates them. The
+rule selects C = 0.01, l1_ratio = 1 (L1).
+
+**Chosen model, 5-fold validation (mean +/- sample std).** F1 at 0.5: 0.668 +/- 0.010;
+F1 at the tuned threshold (0.552): 0.670 +/- 0.012; ROC-AUC: 0.912 +/- 0.002;
+PR-AUC: 0.665 +/- 0.011. 9 of the 74 coefficients are non-zero.
