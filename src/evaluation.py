@@ -5,10 +5,10 @@ Same metrics, same folds and the same threshold rule for every model.
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.metrics import (average_precision_score, f1_score, precision_score,
-                             recall_score, roc_auc_score)
+from sklearn.metrics import (average_precision_score, f1_score, precision_recall_curve,
+                             precision_score, recall_score, roc_auc_score)
 
-from .pipeline import make_pipeline
+from .pipeline import check_columns, make_pipeline
 
 
 def get_scores(model, X):
@@ -27,7 +27,7 @@ def compute_metrics(y_true, scores, threshold):
     y_pred = (scores >= threshold).astype(int)
     return {"f1": f1_score(y_true, y_pred, zero_division=0),
             "precision": precision_score(y_true, y_pred, zero_division=0),
-            "recall": recall_score(y_true, y_pred),
+            "recall": recall_score(y_true, y_pred, zero_division=0),
             "roc_auc": roc_auc_score(y_true, scores),
             "pr_auc": average_precision_score(y_true, scores)}
 
@@ -38,6 +38,7 @@ def cross_validate_model(model, X, y, folds, drop=()):
     Returns the per-fold metrics at the default threshold and the out-of-fold
     scores (one score per training row, from the model that did not see it).
     """
+    check_columns(X, drop)
     rows = []
     oof = np.full(len(y), np.nan)
     for k, fold in enumerate(folds):
@@ -52,11 +53,52 @@ def cross_validate_model(model, X, y, folds, drop=()):
 
 
 def best_threshold(y_true, scores):
-    """Threshold that maximizes F1. Use it on out-of-fold scores, never on test scores."""
-    grid = np.unique(np.quantile(scores, np.linspace(0.01, 0.99, 197)))
-    f1s = np.array([f1_score(y_true, (scores >= t).astype(int)) for t in grid])
+    """Threshold that maximizes F1. Use it on out-of-fold scores, never on test scores.
+
+    Exact search over every distinct score (via precision_recall_curve), so the
+    result does not depend on a grid. A row counts as positive if score >= threshold.
+    Returns (threshold, F1 at it, all thresholds, F1 at each threshold).
+    """
+    precision, recall, thresholds = precision_recall_curve(y_true, scores)
+    precision, recall = precision[:-1], recall[:-1]      # last point has no threshold
+    denom = precision + recall
+    f1s = np.divide(2 * precision * recall, denom, out=np.zeros_like(denom), where=denom > 0)
     i = int(np.argmax(f1s))
-    return grid[i], f1s[i], grid, f1s
+    return thresholds[i], f1s[i], thresholds, f1s
+
+
+def select_config(results, simplicity, metric="pr_auc", n_folds=5):
+    """Shared hyperparameter rule (decision D7), the same for all three models.
+
+    results: one row per configuration with the per-fold validation scores in
+        columns split0_test_<metric> ... split{n_folds-1}_test_<metric>, e.g.
+        pd.DataFrame(GridSearchCV(..., scoring={"pr_auc": "average_precision"},
+        refit=False).cv_results_).
+    simplicity: list of (column, ascending) pairs, simplest first, e.g.
+        LR  [("param_model__C", True), ("param_model__l1_ratio", False)]
+        SVM [("param_model__C", True), ("param_model__gamma", True)]
+        RF  [("param_model__min_samples_leaf", False), ("param_model__max_depth", True)]
+        (max_depth=None means unlimited and is treated as infinitely deep.)
+
+    Rule: best mean over the folds; every configuration within one standard error
+    of the best (sample std of the best / sqrt(n_folds)) is a tie; among the ties
+    the simplest one wins. Returns (index of the chosen row, table of all rows
+    with mean, std, se and tie columns, sorted by mean).
+    """
+    folds = results[[f"split{k}_test_{metric}" for k in range(n_folds)]]
+    table = results.copy()
+    table["mean"] = folds.mean(axis=1)
+    table["std"] = folds.std(axis=1)                    # sample std (ddof=1)
+    best = table["mean"].idxmax()
+    se = table.loc[best, "std"] / np.sqrt(n_folds)
+    table["se_best"] = se
+    table["tie"] = table["mean"] >= table.loc[best, "mean"] - se
+
+    cols = [c for c, _ in simplicity]
+    ascending = [a for _, a in simplicity]
+    as_number = lambda col: col.map(lambda v: np.inf if v is None else v)
+    ties = table[table["tie"]].sort_values(cols, ascending=ascending, key=as_number)
+    return ties.index[0], table.sort_values("mean", ascending=False)
 
 
 def metrics_per_fold(y, oof, folds, threshold):

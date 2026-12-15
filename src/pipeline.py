@@ -21,6 +21,22 @@ BIN_COLS = ["Weekend"]
 # Months as they are spelled in the data (note: "June", not "Jun"; no Jan, no Apr)
 MONTH_ORDER = ["Feb", "Mar", "May", "June", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
+ALL_COLS = CAT_COLS + LOG_COLS + NUM_COLS + BIN_COLS
+
+
+def check_columns(X, drop=()):
+    """Every column of X must be in a group or in drop.
+
+    ColumnTransformer silently ignores columns that are in no group, so a renamed
+    or new column would otherwise disappear without an error.
+    """
+    unknown = set(drop) - set(ALL_COLS)
+    assert not unknown, f"drop contains unknown columns: {sorted(unknown)}"
+    missing = set(ALL_COLS) - set(X.columns)
+    assert not missing, f"X is missing columns: {sorted(missing)}"
+    extra = set(X.columns) - set(ALL_COLS)
+    assert not extra, f"Columns in no group (would be dropped silently): {sorted(extra)}"
+
 
 def make_preprocessor(drop=()):
     """Shared preprocessing.
