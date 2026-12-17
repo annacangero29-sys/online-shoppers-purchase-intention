@@ -84,3 +84,44 @@ chance, the model with PageValues about 4 times. As decided in D1, the main resu
 the one without PageValues and the one with PageValues is an upper bound. The size of the
 drop shows why the decision matters, but it is not evidence of leakage: the reason for
 D1 is that PageValues is probably not known while the shop still has to react.
+
+## 17 Dec: final selection rule (D7) and rerun
+
+Rule agreed by all three of us for all three models: best mean PR-AUC over the 5 validation folds;
+configurations within one standard error (SE = sample std / sqrt(5)) of the best are ties;
+among ties the simplest model wins (LR: smaller C, then higher l1_ratio; SVM: smaller C, then
+smaller gamma; RF: larger min_samples_leaf, then smaller max_depth); grid-edge rule: if the chosen
+value is at the border of the grid, one more value is added in that direction (validation folds
+only); then the threshold is chosen on the out-of-fold scores. This is the one-standard-error
+rule (Hastie, Tibshirani and Friedman, The Elements of Statistical Learning).
+
+Implementation note: GridSearchCV reports the population std (ddof=0). For 5 folds,
+SE = sample std / sqrt(5) = GridSearchCV std / 2. The report tables use the sample std (pandas).
+
+C grid: 1e-4, 1e-3, 3e-3, 1e-2, 1e-1, 1, 10, 100, 1000 (the grid already started below 0.01).
+
+### With PageValues (supersedes the 15 Dec numbers)
+- Best mean PR-AUC 0.670, SE 0.0033, limit 0.667, 7 of 45 configurations tie.
+- Chosen: C=0.01, l1_ratio=0.25 (ElasticNet).
+- Validation folds: F1 at 0.5 0.667 ± 0.015; F1 at tuned threshold 0.668 ± 0.012 (threshold 0.553);
+  ROC-AUC 0.916 ± 0.003; PR-AUC 0.668 ± 0.010.
+- 22 of 74 coefficients non-zero. The result is within one std of the previous L1 model
+  (F1 0.670), but ElasticNet keeps correlated variables together (e.g. ExitRates and
+  BounceRates), so individual coefficients depend on the selection rule.
+
+### Without PageValues (D1)
+- Best mean PR-AUC 0.333, SE 0.0068, limit 0.327, 9 of 45 configurations tie.
+- Chosen: C=0.01, l1_ratio=1.0 (L1), unchanged with the SE rule; 10 of 73 coefficients non-zero.
+- Validation folds: F1 at 0.5 0.376 ± 0.007; F1 at tuned threshold 0.387 ± 0.007 (threshold 0.557);
+  ROC-AUC 0.735 ± 0.012; PR-AUC 0.332 ± 0.017.
+
+| Metric (validation folds) | With PageValues | Without PageValues | Difference |
+|---|---|---|---|
+| F1 at 0.5 | 0.667 | 0.376 | -0.291 |
+| F1 at tuned threshold | 0.668 | 0.387 | -0.281 |
+| ROC-AUC | 0.916 | 0.735 | -0.181 |
+| PR-AUC | 0.668 | 0.332 | -0.336 |
+
+Note: the F1 at the tuned threshold is slightly optimistic, because the threshold is chosen and
+evaluated on the same out-of-fold scores. Odds ratios are per +1 SD of the scaled variable (for
+PageValues: per +1 SD of log(1+PageValues)); month odds ratios have no reference category.
