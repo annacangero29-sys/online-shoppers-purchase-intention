@@ -1,0 +1,5 @@
+,with PageValues,without PageValues,difference
+F1@0.5,0.667,0.376,-0.291
+F1@tuned,0.668,0.387,-0.281
+ROC-AUC,0.916,0.735,-0.181
+PR-AUC,0.668,0.332,-0.336
