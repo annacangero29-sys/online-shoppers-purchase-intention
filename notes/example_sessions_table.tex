@@ -1,0 +1,23 @@
+\begin{table}[b]
+  \caption{Three example sessions from the cleaned dataset (12,205 sessions): one with a purchase (A) and two without (B, C), drawn at random with a fixed seed (45) within each class. They illustrate the data and are not a representative sample. Only 9 of the 17 features are shown; durations are in seconds and ``pages'' counts the pages visited in the session.}
+  \label{tab:example-sessions}
+  \centering
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Feature & Session A & Session B & Session C \\
+    \midrule
+    Month                       & May    & May       & Nov       \\
+    Visitor type                & New    & Returning & Returning \\
+    Weekend                     & No     & No        & No        \\
+    Administrative pages        & 0      & 0         & 0         \\
+    Product-related pages       & 19     & 3         & 27        \\
+    Product-related duration    & 722.7  & 57.0      & 1166.7    \\
+    Bounce rate                 & 0.000  & 0.000     & 0.014     \\
+    Exit rate                   & 0.003  & 0.067     & 0.026     \\
+    Page value                  & 68.38  & 0.00      & 0.00      \\
+    \midrule
+    Purchase (Revenue)          & Yes    & No        & No        \\
+    \bottomrule
+  \end{tabular}
+\end{table}

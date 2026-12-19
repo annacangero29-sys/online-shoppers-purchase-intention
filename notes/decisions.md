@@ -125,3 +125,34 @@ C grid: 1e-4, 1e-3, 3e-3, 1e-2, 1e-1, 1, 10, 100, 1000 (the grid already started
 Note: the F1 at the tuned threshold is slightly optimistic, because the threshold is chosen and
 evaluated on the same out-of-fold scores. Odds ratios are per +1 SD of the scaled variable (for
 PageValues: per +1 SD of log(1+PageValues)); month odds ratios have no reference category.
+
+## 19 Dec: temporal split (D2) and error analysis of the logistic regression
+
+### Temporal split (D2)
+- Training on February-November (8,405 sessions, 16.1% buyers), validation on December (1,359
+  sessions, 12.7% buyers = PR-AUC of a random classifier). Only train_idx is used, the test set
+  is not touched. Month is dropped (December never occurs in the training months).
+- Hyperparameters: the ones chosen by the shared 5-fold rule for each variant (not retuned);
+  threshold fixed at 0.5. For a fair comparison the same models (without Month) were also run
+  on the 5 shared random folds.
+
+| Metric | With PageValues, random folds | With PageValues, December | Without PageValues, random folds | Without PageValues, December |
+|---|---|---|---|---|
+| F1 at 0.5 | 0.666 | 0.626 | 0.369 | 0.304 |
+| ROC-AUC | 0.897 | 0.894 | 0.723 | 0.715 |
+| PR-AUC | 0.655 | 0.625 | 0.293 | 0.228 |
+
+- ROC-AUC stays within 0.01 of the random-fold value. PR-AUC and F1 fall mostly because December
+  has a lower purchase rate (12.7% vs about 16%), which lowers precision for the same ranking.
+- Limits: one validation month with about 170 buyers, no confidence interval, parameters and
+  threshold not retuned.
+
+### Error analysis (validation folds, out-of-fold predictions, threshold maximizing F1)
+- With PageValues: TP 1167, FN 359, FP 800, TN 7438 (recall 0.765, precision 0.593).
+  83.6% of the missed buyers have PageValues = 0 (no true positive has); false alarms have
+  PageValues > 0 (99.9%), are mostly returning visitors and browse long.
+- Without PageValues: TP 952, FN 574, FP 2446, TN 5792 (recall 0.624, precision 0.280).
+  The model mostly detects long sessions in November and misses short purchases elsewhere.
+- Descriptive only (no causal claims); the F1 threshold is chosen on the same predictions, so it
+  is slightly optimistic. Files: results/logreg_temporal_split.csv and
+  results/logreg_error_profile_*.csv.
